@@ -1,0 +1,19 @@
+{
+  "_about": "update-35: the provident fund and ESI payments of the year, month by month, read from the ledgers of the five OLD payable accounts of Zoho Books and compared with the sheet ESI-PF (lib/pfesi.mjs). A new year needs its own copy (pfesi.fy27.json). Why the OLD accounts: the year-end clean-up journals (JN-Clean-314 to 318, 31-Mar-2026) moved their balances to the new accounts PF Payable and ESI Payable, but the old accounts keep every dated entry of the year - among them the one bank payment (challan) of each month. 'paidFrom' = the kind of account a challan is paid from (the offset account of the entry: a bank, or cash); a debit with another offset (the books' own transfer between PF accounts) is not a payment. Verified on the real books on 17-Nov-2026: 11 of 11 PF months and 11 of 11 ESI months agree with the sheet to the rupee, payment dates included. 'adminFactor': the sheet's administration charge is twice what Zoho debits to the Administration Charges account (the other half is inside the debit of the Employer account, which is why the employer share is that debit less one such amount). 'yearEnd': the months whose challan was paid after the year end are compared with the closing balance of the new payable account of the Trial Balance; for PF that balance is divided into the employee share and the employer share (with the administration charges) by the split `pf_payable` of config/splits (update-15), so the shares of that month are checked too (verified on 17-Nov-2026: 2,49,484 and 2,70,274).",
+  "fy": "2025-26",
+  "tolerance": 1,
+  "totalTolerance": 10,
+  "paidFrom": ["bank", "cash"],
+  "adminFactor": 2,
+  "accounts": {
+    "epf_employer": { "id": "2346113000000056741", "name": "EPF Payable (Employer Contribution)" },
+    "epf_employee": { "id": "2346113000000056735", "name": "EPF Employees Contribution" },
+    "epf_admin": { "id": "2346113000000056729", "name": "EPF Administration Charges Payable" },
+    "esi_employer": { "id": "2346113000000056753", "name": "ESIC Payable (Employer Contribution)" },
+    "esi_employee": { "id": "2346113000000056747", "name": "ESIC Employees Contribution" }
+  },
+  "yearEnd": {
+    "pf": { "id": "2346113000026786541", "name": "PF Payable", "split": { "key": "pf_payable", "employee": "Employee Contribution", "employer": "Employer Contribution" } },
+    "esi": { "id": "2346113000026786559", "name": "ESI Payable" }
+  }
+}

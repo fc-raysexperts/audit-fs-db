@@ -221,6 +221,8 @@ export function replayZoho(options = {}) {
   const relFx = J('fixtures/related_fy26.json'); // update-27: what Zoho gave on 21-Oct-2026 for the related parties (sales of 4 customers, the purchase lines of 10 vendor cards, 6 account ledgers), cut down
   const subsFx = J('fixtures/subsidiaries_fy26.json').subs; // update-28: the trial balances and profit and loss lines of four subsidiaries (real, 21-Oct-2026); the Rooftop SPV is not there
   const taxFx = J('fixtures/advance_tax_fy26.json'); // update-30: the real ledger of the two advance tax accounts (seven payments and the journal JN-Clean-3 that moved the balance), 21-Oct-2026
+  const pfFx = (() => { try { return J('fixtures/pfesi_fy26.json'); } catch { return null; } })(); // update-35: the real ledger of the five old PF / ESI accounts (155 lines, 17-Nov-2026); without the file the ledger comes back empty
+  const pfIds = new Set(Object.values(loadConfig('2025-26').pfesi?.accounts ?? {}).map((a) => String(a.id)));
   const regFx = J('fixtures/register_fy26.json'); // update-28: Zoho's fixed asset register (502 assets) and the ledger lines of the Land and Development Rights accounts (real, 21-Oct-2026)
   const splitsFx = J('fixtures/splits_fy26.json'); // update-15: ledger rows of the four split accounts + the clean-up journals behind them (real, 17-Oct-2026)
   const dir = path.join(root, 'fixtures/gl/raw');
@@ -353,6 +355,15 @@ export function replayZoho(options = {}) {
       if (options.historyEdit) ent = options.historyEdit(hm[1], structuredClone(ent));
       const asset_history = ent.map(([type, valuation_date, depreciated_value, accumulated_value], i) => ({ valuation_id: `${hm[1]}-${i}`, description: '', current_quantity: 1, valuation_date, depreciated_value, revise_value: type === 'depreciation' ? -depreciated_value : 0, current_value: 0, accumulated_value, type, is_journal_posted: type === 'depreciation' }));
       return { code: 0, message: 'success', asset_history, page_context: { page: 1, per_page: Number(query.per_page ?? 10), has_more_page: false } };
+    }
+    if (p === '/reports/generalledgerdetails' && query.rule?.columns?.[0]?.field === 'account_id' && (query.rule.columns[0].value ?? []).length && query.rule.columns[0].value.every((id) => pfIds.has(String(id)))) { // update-35: the five old PF / ESI accounts
+      if (options.pfesiFail === 'refused') throw new ZohoError('Zoho /reports/generalledgerdetails failed: You are not authorized to perform this operation (HTTP 401)', { status: 401, code: 57, path: p });
+      const ids = (query.rule.columns[0].value ?? []).map(String);
+      let groups = (pfFx?.groups ?? []).filter((g) => ids.includes(g.group_name)).map((g) => structuredClone(g));
+      if (options.pfesiGroups) groups = options.pfesiGroups(groups);
+      if (options.pfesiIgnoreRule && groups.length) groups[0].account_transactions[0].account_id = '999';
+      const total = groups.reduce((t, g) => t + g.account_transactions.length, 0);
+      return { data: { account_transactions: groups, page_context: { page: 1, per_page: Number(query.per_page ?? 2000), total, total_pages: 1, has_more_page: false, from_date: query.from_date, to_date: query.to_date } } };
     }
     if (p === '/reports/generalledgerdetails' && query.rule?.columns?.[0]?.field === 'account_id' && (query.rule.columns[0].value ?? []).length && query.rule.columns[0].value.every((id) => taxFx.accounts[id])) { // update-30: the advance tax accounts
       if (options.taxFail === 'refused') throw new ZohoError('Zoho /reports/generalledgerdetails failed: You are not authorized to perform this operation (HTTP 401)', { status: 401, code: 57, path: p });

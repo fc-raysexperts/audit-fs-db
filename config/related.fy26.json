@@ -1,5 +1,5 @@
 {
-  "_about": "update-27: the related parties of Note 28(A) (xii) and the RPT Transaction sheet, checked against Zoho Books. Read by lib/related.mjs. A new year needs its own copy (related.fy27.json): contacts, accounts and the checks. Ids are Zoho's own (probe of 21-Oct-2026).",
+  "_about": "update-27: the related parties of Note 28(A) (xii) and the RPT Transaction sheet, checked against Zoho Books. Read by lib/related.mjs. A new year needs its own copy (related.fy27.json): contacts, accounts and the checks. Ids are Zoho's own (probe of 21-Oct-2026). update-35: `ledgers.investments` (the equity bought in the year, two checks) and one check of Rajendra Prasad Gupta's first working column.",
   "fy": "2025-26",
   "tolerance": 10,
   "contacts": {
@@ -229,6 +229,35 @@
         "expense_refund"
       ],
       "instruction": "imprest / advance - only closing balance to be reported, no transaction"
+    },
+    "investments": {
+      "_about": "update-35: the equity bought in the year, from the bank payments in the OLD account of each subsidiary (the clean-up journals of 31-Mar-2026 emptied them into the new Investment in Equity accounts but left the dated payments), less what a later journal moved out of the NEW account (the Foundation: SJ-1193 moved 14,05,000 of the 14,55,000 paid to the CSR / Sundry Creditors). `old` = the old accounts, `new` = the Investment in Equity account of the Trial Balance. Verified on the real books on 5-Dec-2026: RPE Technologies 1,00,000 (8-Sep-2025), Foundation 14,55,000 - 14,05,000 = 50,000.",
+      "transfer": "transfering ledger balance",
+      "skipTypes": [
+        "journal"
+      ],
+      "parties": {
+        "rpetech": {
+          "name": "RPE Technologies Private Limited",
+          "old": [
+            {
+              "name": "RPE ENERGY RESERVE 2 PRIVATE LIMITED (Capital)",
+              "account": "2346113000009499393"
+            }
+          ],
+          "new": "2346113000026786012"
+        },
+        "foundation": {
+          "name": "Rays Experts Foundation",
+          "old": [
+            {
+              "name": "Rays Experts Foundation CSR Expenditure",
+              "account": "2346113000011640835"
+            }
+          ],
+          "new": "2346113000026786003"
+        }
+      }
     }
   },
   "colsets": {
@@ -262,6 +291,7 @@
     "13": "Civil & Other Work (Capital)",
     "14": "Freight Expense",
     "15": "Freight Expense Capital",
+    "17": "Investment",
     "18": "Loan Given",
     "19": "Loan Received Back",
     "22": "Purchase of goods",
@@ -295,7 +325,7 @@
     },
     {
       "id": "imprest",
-      "title": "Imprest paid to the directors and Rajendra Prasad Gupta in the year"
+      "title": "Imprest paid to the directors and Rajendra Prasad Gupta in the year, and Rajendra Prasad Gupta's working column"
     },
     {
       "id": "loans",
@@ -315,7 +345,7 @@
     },
     {
       "id": "investments",
-      "title": "Investments in equity on 31 March 2026"
+      "title": "Investments in equity: bought in the year and held on 31 March 2026"
     },
     {
       "id": "fx",
@@ -804,6 +834,26 @@
           ]
         }
       ]
+    },
+    {
+      "id": "imprest-open-rajendra",
+      "group": "imprest",
+      "title": "Rajendra Prasad Gupta: working column (the opening balance of his imprest card)",
+      "zoho": [
+        {
+          "ref": "imp.opening:rajendra",
+          "sign": -1
+        }
+      ],
+      "rpt": [
+        {
+          "party": "RAJENDRA PRASAD GUPTA",
+          "cols": [
+            36
+          ]
+        }
+      ],
+      "note": "The auditors' working column shows what the company owed him on 1 April 2025 (the opening credit of his imprest card in Zoho) as a minus figure."
     },
     {
       "id": "csr",
@@ -1550,6 +1600,38 @@
       ]
     },
     {
+      "id": "inv-made-rpetech",
+      "group": "investments",
+      "title": "RPE Technologies: equity bought in the year",
+      "zoho": [
+        "inv.made:rpetech"
+      ],
+      "rpt": [
+        {
+          "party": "RPE TECHNOLOGIES PRIVATE LIMITED",
+          "cols": [
+            17
+          ]
+        }
+      ]
+    },
+    {
+      "id": "inv-made-fdn",
+      "group": "investments",
+      "title": "Rays Experts Foundation: equity bought in the year",
+      "zoho": [
+        "inv.made:foundation"
+      ],
+      "rpt": [
+        {
+          "party": "RAYS EXPERTS FOUNDATION",
+          "cols": [
+            17
+          ]
+        }
+      ]
+    },
+    {
       "id": "fx-amount",
       "group": "fx",
       "title": "Payable in foreign currency: amount (USD)",
@@ -1671,13 +1753,13 @@
       ]
     },
     {
-      "text": "The three working columns of Rajendra Prasad Gupta on the RPT sheet (−₹26,161, −₹1,62,000 and ₹96,990) are the auditors' workings and stay as signed.",
+      "text": "The other two working columns of Rajendra Prasad Gupta on the RPT sheet (−₹1,62,000 and ₹96,990) are the auditors' workings and stay as signed; his first column (−₹26,161) is checked above.",
       "sides": [
         "rpt"
       ]
     },
     {
-      "text": "Investments made during the year (RPE Technologies ₹1,00,000 and Rays Experts Foundation ₹50,000): only the balance at the year end is checked, above."
+      "text": "Investments made during the year: those of RPE Technologies (₹1,00,000) and Rays Experts Foundation (₹50,000) are checked above from the payments in their old accounts; the other three subsidiaries have none this year (the sheet shows nil) and their accounts are not read for it, so the Total of that column stays as signed. The balance at the year end is checked above for all five."
     },
     {
       "text": "The value of imports on CIF basis (₹6,01,15,399), the expenditure in foreign currency (₹1,80,850) and the contingent liabilities are as signed.",

@@ -235,7 +235,7 @@ test('Note 28(A): without the subsidiaries\' books (refused, an older snapshot, 
 
 test('the workbook counts AOC-1: checked figure by figure with no problem, part live; the Note 28(A) count has the three loans in it', { skip }, async () => {
   const snap = await base();
-  const w = buildWorkbook(snap, buildBooks(snap, config, buildView(snap, config.audited)), config.workbook, { ...config.books, related: config.related, register: config.register, subsidiaries: config.subsidiaries });
+  const w = buildWorkbook(snap, buildBooks(snap, config, buildView(snap, config.audited)), config.workbook, { ...config.books, related: config.related, register: config.register, subsidiaries: config.subsidiaries, pfesi: config.pfesi });
   const a = w.sheets.find((x) => x.id === 'aoc-1');
   assert.equal(a.status, 'semi');
   assert.deepEqual([a.liveCheck.lines, a.liveCheck.ok, a.liveCheck.expl, a.liveCheck.none, a.liveCheck.problems], [40, 26, 6, 8, []]);
@@ -243,7 +243,7 @@ test('the workbook counts AOC-1: checked figure by figure with no problem, part 
   assert.equal(w.sheets.find((x) => x.id === 'note-28-a').liveCheck.lines, 50);
   assert.equal(liveVerify(snap, { subsidiaries: spec }, readSheet(config.workbook, 'aoc-1')).summary.lines, 40);
   assert.equal(liveVerify(snap, { subsidiaries: null }, readSheet(config.workbook, 'aoc-1')), null);
-  assert.deepEqual([w.summary.live, w.summary.semi, w.summary.fixed], [11, 11, 12]);
+  assert.deepEqual([w.summary.live, w.summary.semi, w.summary.fixed], [11, 13, 10]);
   assert.equal(w.summary.liveProblems, 0);
   assert.equal(SPV_ORG, '60039002178');
 });

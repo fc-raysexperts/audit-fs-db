@@ -6,7 +6,7 @@ import { loadConfig } from '../lib/config.mjs';
 import { buildSnapshot } from '../lib/snapshot.mjs';
 import { buildWorkbook, readSheet, liveRelated } from '../lib/workbook.mjs';
 import {
-  buildImprest, buildLedgers, buildPurchases, buildRelatedChecks, buildRelatedSection, normalizeContactLedger, normalizeRelatedSales, parseExposure, parseRemuneration, readGroupBalances, readRef, relatedRequests,
+  buildImprest, buildInvestments, buildLedgers, buildPurchases, buildRelatedChecks, buildRelatedSection, normalizeContactLedger, normalizeRelatedSales, parseExposure, parseRemuneration, readGroupBalances, readRef, relatedRequests,
 } from '../lib/related.mjs';
 import { fetchContactLedger, fetchRelatedSales } from '../lib/zohoData.mjs';
 import { replayZoho, haveFixtures } from '../testing/fakes.mjs';
@@ -50,7 +50,7 @@ test('config/related.fy26.json: every check names things that exist, once', () =
   const r = relatedRequests(spec);
   assert.equal(r.salesIds.length, 4);
   assert.equal(r.purchaseIds.length, 10);
-  assert.equal(r.accountIds.length, 9, 'three loans + the remuneration + the foreign supplier + the exchange account, and (update-31) the three imprest cards');
+  assert.equal(r.accountIds.length, 13, 'three loans + the remuneration + the foreign supplier + the exchange account, (update-31) the three imprest cards and (update-35) the old and the new investment account of RPE Technologies and of the Foundation');
   assert.ok(r.purchaseIds.length <= 50, 'Zoho takes at most 50 values in one filter');
 });
 
@@ -355,7 +355,7 @@ test('what Zoho gave is in the snapshot: sales, purchases, loans, the remunerati
 test('RPT Transaction: every figure checked agrees with Zoho, Cyrun by exactly the vendor credit notes Zoho nets', { skip }, async () => {
   const r = check(await world(), 'rpt-transaction');
   assert.deepEqual(r.problems, []);
-  assert.deepEqual(r.summary, { lines: 48, ok: 44, expl: 1, diff: 3, none: 0 }); // update-31: + the imprest paid in the year, three figures that Zoho's ledger does not give
+  assert.deepEqual(r.summary, { lines: 51, ok: 47, expl: 1, diff: 3, none: 0 }); // update-35: + the equity bought in the year (RPE Technologies, the Foundation) and Rajendra's first working column, three figures that agree; update-31: + the imprest paid in the year, three figures that Zoho's ledger does not give
   const s = statuses(r);
   assert.equal(s['purch-cyrun'], 'EXPL');
   assert.ok(Object.entries(s).filter(([k]) => k !== 'purch-cyrun' && !k.startsWith('imprest-')).every(([, v]) => v === 'OK'));
@@ -421,7 +421,7 @@ test('a party that is gone from the sheet, or a column that moved, is not checke
   assert.equal(statuses(gone)['purch-mighty'], 'NONE');
   assert.match(st(gone, 'purch-mighty').why, /MIGHTY AVENGERS SOLAR PRIVATE LIMITED is not on the sheet/);
   assert.equal(statuses(gone)['rec-mighty'], 'NONE', 'the balance of the same party is not found either');
-  assert.deepEqual([gone.summary.ok, gone.summary.expl, gone.summary.none], [42, 1, 2]);
+  assert.deepEqual([gone.summary.ok, gone.summary.expl, gone.summary.none], [45, 1, 2]);
   const moved = check(s, 'rpt-transaction', (rows) => { rows[0][22] = 'Purchases'; });
   assert.equal(statuses(moved)['purch-cyrun'], 'NONE', 'column 22 is not "Purchase of goods" any more');
   assert.match(moved.problems.join(' '), /Column 22 of RPT Transaction is "Purchases"/);
@@ -494,15 +494,15 @@ test('a snapshot made before this update has no related parties: every figure is
 
 test('the workbook counts them: the two sheets are checked figure by figure, with no problem, and are partly live', { skip }, async () => {
   const s = await world();
-  const w = buildWorkbook(s, null, config.workbook, { ...config.books, related: config.related, register: config.register, subsidiaries: config.subsidiaries });
+  const w = buildWorkbook(s, null, config.workbook, { ...config.books, related: config.related, register: config.register, subsidiaries: config.subsidiaries, pfesi: config.pfesi });
   const rpt = w.sheets.find((x) => x.id === 'rpt-transaction');
   const n28 = w.sheets.find((x) => x.id === 'note-28-a');
   assert.deepEqual([rpt.status, n28.status], ['semi', 'semi']);
-  assert.deepEqual([rpt.liveCheck.lines, rpt.liveCheck.ok, rpt.liveCheck.expl, rpt.liveCheck.diff, rpt.liveCheck.none], [48, 44, 1, 3, 0]);
-  assert.deepEqual(rpt.liveCheck.related, { lines: 48, ok: 44, expl: 1, diff: 3, none: 0 });
+  assert.deepEqual([rpt.liveCheck.lines, rpt.liveCheck.ok, rpt.liveCheck.expl, rpt.liveCheck.diff, rpt.liveCheck.none], [51, 47, 1, 3, 0]);
+  assert.deepEqual(rpt.liveCheck.related, { lines: 51, ok: 47, expl: 1, diff: 3, none: 0 });
   assert.deepEqual([n28.liveCheck.lines, n28.liveCheck.ok, n28.liveCheck.expl], [50, 49, 1]);
   assert.deepEqual([rpt.liveCheck.problems, n28.liveCheck.problems], [[], []]);
-  assert.deepEqual([w.summary.live, w.summary.semi, w.summary.fixed], [11, 11, 12], 'update-28: FA Add, Dep.Calc. and AOC-1 are part live now');
+  assert.deepEqual([w.summary.live, w.summary.semi, w.summary.fixed], [11, 13, 10], 'update-35: ESI-PF and IT-Dep. are part live now, besides (update-28) FA Add, Dep.Calc. and AOC-1');
   // without the configuration the year cannot say anything about them, and says so
   const bare = buildWorkbook(s, null, config.workbook, config.books);
   assert.match(bare.sheets.find((x) => x.id === 'rpt-transaction').liveCheck.error, /related.*missing/);
@@ -617,4 +617,93 @@ test('a snapshot without Zoho\'s balances still gives the year\'s flows; an olde
   delete old.related.ledgers.imprest;
   assert.match(st(check(old, 'rpt-transaction'), 'imprest-nidhi').why, /imprest accounts could not be used/);
   assert.throws(() => readRef(old, spec, 'imp.unknown:rahul'), /unknown reading/);
+});
+
+// ---------- update-35: the equity bought in the year, and Rajendra's first working column ----------
+
+const IV_SPEC = { ledgers: { investments: { transfer: 'transfering ledger balance', skipTypes: ['journal'], parties: { a: { name: 'Alpha Ltd', old: [{ account: 'OLD1' }, { account: 'OLD2' }], new: 'NEW1' } } } } };
+const ivRow = ({ date, ...o }) => ({ ...row({ at: 'other_current_asset', ...o }), ...(date ? { date } : {}) });
+const MOVE = 'Transfering ledger balance from old to new ledger';
+
+test('the equity bought in the year: the bank payments of the old accounts, less what a later journal took out of the new one; the clean-up journal and journals are not payments', () => {
+  const rows = normalizeContactLedger(page([
+    ivRow({ accId: 'OLD1', acc: 'Old one', type: 'expense', entry: 'S1', date: '2025-10-14', debit: 100000, details: 'Bank Overdraft' }),
+    ivRow({ accId: 'OLD2', acc: 'Old two', type: 'expense', entry: '2504', date: '2026-03-19', debit: 1355000, details: 'Cash Credit' }),
+    ivRow({ accId: 'OLD2', acc: 'Old two', type: 'journal', entry: 'SJ-9', debit: 5, details: 'a journal is not a payment' }),
+    ivRow({ accId: 'OLD1', acc: 'Old one', type: 'journal', entry: 'JN-Clean-1', credit: 1455000, details: MOVE }),
+    ivRow({ accId: 'NEW1', acc: 'New', type: 'journal', entry: 'JN-Clean-1', debit: 1455000, details: MOVE }),
+    ivRow({ accId: 'NEW1', acc: 'New', type: 'journal', entry: 'SJ-1193', credit: 1405000, details: 'moved to Sundry Creditor' }),
+  ]));
+  const a = buildInvestments(rows, IV_SPEC).parties.a;
+  assert.deepEqual([a.paid, a.reclassed, a.made], [1455000, 1405000, 50000]);
+  assert.deepEqual(a.payments.map((x) => [x.date, x.entry, x.amount]), [['2025-10-14', 'S1', 100000], ['2026-03-19', '2504', 1355000]], 'sorted by date');
+  assert.deepEqual(a.reclass.map((x) => [x.entry, x.amount]), [['SJ-1193', 1405000]]);
+  assert.equal(buildInvestments(rows, { ledgers: {} }), null, 'a year without the configuration has no such reading');
+});
+
+test('payments that are not what the clean-up journal moved into the new account are not relied on: the read says so instead of guessing', () => {
+  const rows = normalizeContactLedger(page([
+    ivRow({ accId: 'OLD1', type: 'expense', entry: 'S1', debit: 100000, details: 'Bank' }),
+    ivRow({ accId: 'NEW1', type: 'journal', entry: 'JN-Clean-1', debit: 250000, details: MOVE }),
+  ]));
+  assert.throws(() => buildInvestments(rows, IV_SPEC), /the payments in the old account of Alpha Ltd \(100000\) are not what the clean-up journal moved into the new one \(250000\)/);
+});
+
+test('FY26 as Zoho gave it on 5-Dec-2026: RPE Technologies paid ₹1,00,000 on 8-Sep-2025; the Foundation ₹1,00,000 and ₹13,55,000, of which SJ-1193 moved ₹14,05,000 away', { skip }, async () => {
+  const s = await world();
+  assert.deepEqual(s.alerts.filter((a) => a.code === 'RELATED_UNAVAILABLE'), []);
+  const { rpetech, foundation } = s.related.ledgers.investments.parties;
+  assert.deepEqual([rpetech.paid, rpetech.reclassed, rpetech.made], [100000, 0, 100000]);
+  assert.deepEqual(rpetech.payments.map((x) => [x.date, x.entry, x.amount]), [['2025-09-08', 'M3496558', 100000]]);
+  assert.deepEqual([foundation.paid, foundation.reclassed, foundation.made], [1455000, 1405000, 50000]);
+  assert.deepEqual(foundation.payments.map((x) => [x.date, x.entry, x.amount]), [['2025-10-14', 'S18793108', 100000], ['2026-03-19', '2504', 1355000]]);
+  assert.deepEqual(foundation.reclass.map((x) => x.entry), ['SJ-1193']);
+});
+
+test('RPT Transaction: the equity bought in the year (RPE Technologies ₹1,00,000, the Foundation ₹50,000) and the first working column of Rajendra Prasad Gupta (−₹26,161) agree with Zoho', { skip }, async () => {
+  const r = check(await world(), 'rpt-transaction');
+  const ids = ['inv-made-rpetech', 'inv-made-fdn', 'imprest-open-rajendra'];
+  assert.deepEqual(ids.map((id) => st(r, id).status), ['OK', 'OK', 'OK']);
+  assert.deepEqual(ids.map((id) => [st(r, id).signed, st(r, id).zoho]), [[100000, 100000], [50000, 50000], [-26161, -26160.5]]);
+  assert.deepEqual(ids.map((id) => st(r, id).cells.map((c) => `${c.r}:${c.c}`)), [['11:17'], ['12:17'], ['3:36']]);
+  assert.deepEqual([r.marks['11:17'].status, r.marks['12:17'].status, r.marks['3:36'].status], ['OK', 'OK', 'OK']);
+  assert.match(st(r, 'inv-made-rpetech').terms[0].label, /a payment of ₹1,00,000 \(08-Sep-2025 M3496558 ₹1,00,000\)/);
+  assert.match(st(r, 'inv-made-fdn').terms[0].label, /payments of ₹14,55,000 \(14-Oct-2025 S18793108 ₹1,00,000; 19-Mar-2026 2504 ₹13,55,000\), less ₹14,05,000 moved out of the investment account again \(31-Mar-2026 SJ-1193 ₹14,05,000\)/);
+  assert.match(st(r, 'imprest-open-rajendra').terms[0].label, /opening balance of the imprest card on 1 April/);
+  assert.ok(r.stays.some((t) => /other two working columns of Rajendra/.test(t)));
+  assert.ok(r.stays.some((t) => /RPE Technologies \(₹1,00,000\) and Rays Experts Foundation \(₹50,000\) are checked above/.test(t)));
+  assert.deepEqual(r.summary, { lines: 51, ok: 47, expl: 1, diff: 3, none: 0 });
+  assert.ok(r.groups.find((g) => g.id === 'investments').checks.some((c) => c.id === 'inv-made-fdn'));
+});
+
+test('if Zoho gave another figure the cell shows it: the Foundation without SJ-1193 would have bought ₹14,55,000 of equity', { skip }, async () => {
+  const s = await run({ relatedLedgersRows: (id, rows) => (id === '2346113000026786003' ? rows.filter((x) => x[2] !== 'SJ-1193') : rows) });
+  const r = check(s, 'rpt-transaction');
+  const c = st(r, 'inv-made-fdn');
+  assert.deepEqual([c.status, c.signed, c.zoho, c.diff], ['DIFF', 50000, 1455000, 1405000]);
+  assert.equal(r.marks['12:17'].zoho, 1455000);
+  assert.equal(st(r, 'inv-made-rpetech').status, 'OK');
+});
+
+test('if the payments do not match the clean-up journal only the two investment checks are "not checked"; the working column, the loans and the imprest are not affected', { skip }, async () => {
+  const s = await run({ relatedLedgersRows: (id, rows) => (id === '2346113000009499393' ? rows.filter((x) => x[2] !== 'M3496558') : rows) });
+  assert.match(s.related.ledgers.investments.error, /payments in the old account of RPE Technologies Private Limited \(0\) are not what the clean-up journal moved/);
+  assert.equal(s.related.ledgers.error, undefined);
+  assert.ok(s.alerts.some((a) => a.code === 'RELATED_UNAVAILABLE' && /investments of the year could not be used/.test(a.message)));
+  const r = check(s, 'rpt-transaction');
+  assert.deepEqual(['inv-made-rpetech', 'inv-made-fdn'].map((id) => statuses(r)[id]), ['NONE', 'NONE']);
+  assert.match(st(r, 'inv-made-fdn').why, /investment accounts could not be used/);
+  assert.equal(statuses(r)['imprest-open-rajendra'], 'OK');
+  assert.equal(statuses(r)['loan-rper-net'], 'OK');
+  assert.ok(s.related.ledgers.imprest.people.rahul, 'the imprest cards are read');
+});
+
+test('an older snapshot has no investments; a ledger without opening balances gives no opening of the imprest card; an unknown reading is refused', { skip }, async () => {
+  const old = clone(await world());
+  delete old.related.ledgers.investments;
+  assert.match(st(check(old, 'rpt-transaction'), 'inv-made-fdn').why, /investment accounts could not be used for this snapshot \(an older copy/);
+  const s = await run({ relatedNoBalances: true });
+  assert.match(st(check(s, 'rpt-transaction'), 'imprest-open-rajendra').why, /does not state the opening balance of the imprest account of Rajendra Prasad Gupta/);
+  assert.equal(statuses(check(s, 'rpt-transaction'))['inv-made-rpetech'], 'OK', 'the investments do not need the balances');
+  assert.throws(() => readRef(old, spec, 'inv.unknown:rpetech'), /unknown reading/);
 });

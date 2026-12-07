@@ -209,7 +209,7 @@ test('a ledger that Zoho refuses stops only the Land and Intangible Assets lines
 test('the workbook counts the two sheets: checked figure by figure, no problem, part live; a year without the configuration says so', { skip }, async () => {
   const snap = await base();
   const books = buildBooks(snap, config, buildView(snap, config.audited));
-  const w = buildWorkbook(snap, books, config.workbook, { ...config.books, related: config.related, register: config.register, subsidiaries: config.subsidiaries });
+  const w = buildWorkbook(snap, books, config.workbook, { ...config.books, related: config.related, register: config.register, subsidiaries: config.subsidiaries, pfesi: config.pfesi });
   const fa = w.sheets.find((x) => x.id === 'fa-add');
   const dc = w.sheets.find((x) => x.id === 'dep-calc');
   assert.deepEqual([fa.status, dc.status], ['semi', 'semi']);

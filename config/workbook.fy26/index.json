@@ -219,13 +219,14 @@
       "id": "it-dep",
       "sheet": "IT-Dep.",
       "group": "Tax",
-      "status": "fixed",
+      "status": "semi",
       "page": null,
-      "note": "Depreciation under the Income Tax Act (auditors' chart).",
+      "note": "Depreciation under the Income Tax Act (auditors' chart), worked out again from Zoho Books. The additions of each block are checked against Zoho's fixed asset register (assets bought in the year, by purchase date, up to or after the 180-day day) and, for the Intangible Assets, against the capitalisation entries of the Development Rights ledger; the total of the block, the depreciation, the half-rate depreciation and the closing W.D.V. are then worked out again with the sheet's own formula from Zoho's additions. The opening W.D.V. (last year's signed closing), the rates and the deletions stay as signed: Zoho holds none of them.",
       "hidden": false,
       "file": "it-dep.json",
       "mode": "grid",
       "rows": 27,
+      "verify": "it-dep",
       "ties": [
         {
           "label": "Written-down value as per Income Tax = value used in the deferred tax working",
@@ -1047,13 +1048,14 @@
       "id": "esi-pf",
       "sheet": "ESI-PF",
       "group": "Detail",
-      "status": "fixed",
+      "status": "semi",
       "page": null,
-      "note": "Provident fund and ESI payments, month by month.",
+      "note": "Provident fund and ESI payments, month by month. Each month's PF and ESI challan is checked against the bank payment in the ledgers of the old PF and ESI accounts of Zoho Books (administration charge, employer and employee share, total and payment date); the month paid after the year end is checked against the closing balance of PF Payable and ESI Payable. Due dates and the administration charge of Rs 75 stay as signed.",
       "hidden": false,
       "file": "esi-pf.json",
       "mode": "grid",
       "rows": 30,
+      "verify": "pf-esi",
       "ties": [
         {
           "label": "PF admin + employer share + EPF admin + ESI employer = Note 25 contribution to provident and other funds",
